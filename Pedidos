@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pedidos J</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    margin:0;
+    background:#f2f2f2;
+    padding-top:90px;
+}
+
+header{
+    background:#000;
+    color:#fff;
+    padding:15px;
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.logo{
+    font-size:35px;
+    font-style:italic;
+}
+
+.totalBox{
+    text-align:left;
+    font-size:14px;
+}
+
+.container{
+    padding:15px;
+}
+
+.card{
+    background:#fff;
+    padding:15px;
+    border-radius:10px;
+    margin-bottom:15px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+button{
+    background:#000;
+    color:#fff;
+    border:none;
+    padding:5px 10px;
+    border-radius:5px;
+    font-size:16px;
+}
+
+.qty{
+    margin:0 10px;
+}
+
+input, select{
+    width:100%;
+    padding:8px;
+    margin-top:10px;
+    border-radius:5px;
+    border:1px solid #ccc;
+}
+
+.whatsapp{
+    background:#25D366;
+    width:100%;
+    padding:15px;
+    font-size:16px;
+    margin-top:15px;
+    border-radius:10px;
+}
+
+.fade{
+    animation:pop 0.2s ease;
+}
+
+@keyframes pop{
+    0%{transform:scale(1);}
+    50%{transform:scale(1.2);}
+    100%{transform:scale(1);}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">j</div>
+    <div class="totalBox">
+        Productos: <span id="count">0</span><br>
+        Total: $<span id="total">0</span><br>
+        Anticipo 50%: $<span id="anticipo">0</span>
+    </div>
+</header>
+
+<div class="container">
+
+<div class="card">
+    <div>
+        Torta Jamón<br>
+        $45
+    </div>
+    <div>
+        <button onclick="changeQty('jamon',45,-1)">-</button>
+        <span class="qty" id="jamon">0</span>
+        <button onclick="changeQty('jamon',45,1)">+</button>
+    </div>
+</div>
+
+<div class="card">
+    <div>
+        Coca-Cola<br>
+        $20
+    </div>
+    <div>
+        <button onclick="changeQty('coca',20,-1)">-</button>
+        <span class="qty" id="coca">0</span>
+        <button onclick="changeQty('coca',20,1)">+</button>
+    </div>
+</div>
+
+<h3>Datos del pedido</h3>
+
+<input type="text" id="nombre" placeholder="Nombre del cliente">
+
+<input type="date" id="fecha">
+
+<select id="tipo">
+    <option value="">Tipo de pago</option>
+    <option>Efectivo</option>
+    <option>Transferencia</option>
+</select>
+
+<button class="whatsapp" onclick="enviarPedido()">
+Enviar pedido por WhatsApp
+</button>
+
+</div>
+
+<script>
+let carrito = JSON.parse(localStorage.getItem("carrito")) || {};
+let total = 0;
+
+function changeQty(id, precio, cambio){
+    let cantidad = parseInt(document.getElementById(id).innerText);
+    cantidad += cambio;
+    if(cantidad < 0) cantidad = 0;
+    document.getElementById(id).innerText = cantidad;
+
+    carrito[id] = {precio:precio, cantidad:cantidad};
+    guardar();
+    actualizar();
+}
+
+function actualizar(){
+    total = 0;
+    let count = 0;
+
+    for(let item in carrito){
+        total += carrito[item].precio * carrito[item].cantidad;
+        count += carrito[item].cantidad;
+    }
+
+    let anticipo = Math.round(total * 0.5);
+
+    document.getElementById("total").innerText = total;
+    document.getElementById("count").innerText = count;
+    document.getElementById("anticipo").innerText = anticipo;
+
+    document.getElementById("total").classList.add("fade");
+    setTimeout(()=>{
+        document.getElementById("total").classList.remove("fade");
+    },200);
+}
+
+function guardar(){
+    localStorage.setItem("carrito", JSON.stringify(carrito));
+}
+
+function cargar(){
+    for(let item in carrito){
+        if(document.getElementById(item)){
+            document.getElementById(item).innerText = carrito[item].cantidad;
+        }
+    }
+    actualizar();
+}
+
+function enviarPedido(){
+    let nombre = document.getElementById("nombre").value;
+    let fecha = document.getElementById("fecha").value;
+    let tipo = document.getElementById("tipo").value;
+
+    if(!nombre || !fecha || !tipo){
+        alert("Completa todos los datos");
+        return;
+    }
+
+    let hoy = new Date();
+    let fechaSeleccionada = new Date(fecha);
+    hoy.setDate(hoy.getDate()+1);
+
+    if(fechaSeleccionada <= hoy){
+        alert("El pedido debe hacerse con mínimo 1 día de anticipación");
+        return;
+    }
+
+    let mensaje = "Pedido nuevo:%0A";
+    mensaje += "Nombre: " + nombre + "%0A";
+    mensaje += "Fecha entrega: " + fecha + "%0A";
+    mensaje += "Pago: " + tipo + "%0A%0A";
+
+    for(let item in carrito){
+        if(carrito[item].cantidad > 0){
+            mensaje += item + " x" + carrito[item].cantidad + "%0A";
+        }
+    }
+
+    mensaje += "%0ATotal: $" + total;
+    mensaje += "%0AAnticipo (50%): $" + Math.round(total*0.5);
+
+    localStorage.removeItem("carrito");
+
+    window.location.href = "https://wa.me/526623382686?text=" + mensaje;
+}
+
+cargar();
+</script>
+
+</body>
+</html>
